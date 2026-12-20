@@ -68,3 +68,11 @@ Run `npm test` in the project directory to check organization URLs and sign-in b
 ## Credits
 
 Based on [heliomarpm’s revision 8690ee9](https://github.com/heliomarpm/udemy-downloader-gui/tree/8690ee9f6ba4c4922e639c9fd1e8e76b85dfef5a) of [Faisal Umair’s original Udeler](https://github.com/FaisalUmair/udemy-downloader-gui). Distributed under the [MIT license](https://github.com/trntuan/udemy-downloader-gui/blob/main/LICENSE).
+
+## Optional Google Drive uploads on macOS
+
+Install rclone and configure a Google Drive remote named `udemypro` or set `GDRIVE_REMOTE` to a simple remote name without a colon. Create the Udemy folder and its Courses subfolder on that remote. After installing the app dependencies, launch **Udeler Drive** to enable uploads. Normal startup keeps local downloads.
+
+The app stages one lecture per active course, including attachments, and checks for 3 GiB free before starting each lecture. This check does not cap the size of a lecture. Run one course at a time on low storage. The staging location can be set with `UDELER_DRIVE_STAGE` outside the checkout.
+
+After copying, the app checks the destination with rclone and removes the staged files only after verification. A conflict or failed upload stops the course and leaves the files in the directory shown in the error dialog. Keep those files until you verify the remote copy. Restarting creates a fresh staging directory.

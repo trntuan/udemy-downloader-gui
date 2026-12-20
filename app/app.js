@@ -1101,7 +1101,10 @@ function startDownload($course, courseData, subTitle = "") {
 	const $downloadSpeedUnit = $downloadSpeed.find(".download-unit");
 	const $downloadQuality = $course.find(".download-quality");
 
-	const downloadDirectory = Settings.downloadDirectory();
+	const drive = process.env.UDELER_DRIVE_STAGE ? require("./helpers/drive") : null;
+	const downloadDirectory = drive
+		? fs.mkdtempSync(require("node:path").join(process.env.UDELER_DRIVE_STAGE, "course-"))
+		: Settings.downloadDirectory();
 	$course.find('input[name="path-downloaded"]').val(`${downloadDirectory}/${courseName}`);
 	$course.find(".open-dir.button").show();
 	// $course.css("cssText", "padding-top: 35px !important").css("padding-bottom", "25px");
@@ -1223,6 +1226,11 @@ function startDownload($course, courseData, subTitle = "") {
 		}
 	}
 
+	function lectureError(error) {
+		resetCourse($course, $course.find(".download-error"), false, courseData);
+		dialog.showErrorBox(drive ? "Google Drive" : "Download", error.message + "\n" + downloadDirectory);
+	}
+
 	function downloadLecture(chapterIndex, lectureIndex, countLectures, sanitizedChapterName) {
 		try {
 			if (downloaded == toDownload) {
@@ -1236,6 +1244,29 @@ function startDownload($course, courseData, subTitle = "") {
 			} else if (lectureIndex == countLectures) {
 				downloadChapter(++chapterIndex, 0);
 				return;
+			}
+
+			if (drive) {
+				try {
+					drive.checkSpace(downloadDirectory);
+				} catch (error) {
+					return lectureError(error);
+				}
+			}
+
+			async function finishLecture(error) {
+				if (error) return lectureError(error);
+				if (drive) {
+					$downloadQuality.text("Google Drive");
+					try {
+						await drive.uploadLecture(downloadDirectory, courseName, sanitizedChapterName);
+					} catch (uploadError) {
+						return lectureError(uploadError);
+					}
+				}
+				$progressCombined.progress("increment");
+				downloaded++;
+				downloadLecture(chapterIndex, lectureIndex + 1, countLectures, sanitizedChapterName);
 			}
 
 			const chapterName = courseData.chapters[chapterIndex].name.trim();
@@ -1395,12 +1426,11 @@ function startDownload($course, courseData, subTitle = "") {
 					fs.writeFile(
 						utils.getSequenceName(lectureIndex + 1, countLectures, attachmentName + ".html", `.${index + 1} `, wfDir).fullPath,
 						attachment.src,
-						function () {
+						function (error) {
+							if (error) return finishLecture(error);
 							index++;
 							if (index == totalAttachments) {
-								$progressCombined.progress("increment");
-								downloaded++;
-								downloadLecture(chapterIndex, ++lectureIndex, countLectures, sanitizedChapterName);
+								finishLecture();
 							} else {
 								downloadAttachments(index, totalAttachments);
 							}
@@ -1439,9 +1469,7 @@ function startDownload($course, courseData, subTitle = "") {
 
 						clearInterval(timerDownloader);
 						if (index == totalAttachments) {
-							$progressCombined.progress("increment");
-							downloaded++;
-							downloadLecture(chapterIndex, ++lectureIndex, countLectures, sanitizedChapterName);
+							finishLecture();
 						} else {
 							downloadAttachments(index, totalAttachments);
 						}
@@ -1460,9 +1488,7 @@ function startDownload($course, courseData, subTitle = "") {
 					if (lectureData.isEncrypted) {
 						appendLog("Video with DRM Protection", `Chapter: ${chapterName}\nLecture: ${lectureName}`);
 					}
-					$progressCombined.progress("increment");
-					downloaded++;
-					downloadLecture(chapterIndex, ++lectureIndex, countLectures, sanitizedChapterName);
+					finishLecture();
 				}
 			}
 
@@ -1609,16 +1635,15 @@ function startDownload($course, courseData, subTitle = "") {
 				fs.writeFile(
 					utils.getSequenceName(lectureIndex + 1, countLectures, sanitizedLectureName + ".html", ". ", wfDir).fullPath,
 					lectureData.src,
-					function () {
+					function (error) {
+						if (error) return finishLecture(error);
 						if (lectureData.attachments) {
 							lectureData.attachments.sort(utils.dynamicSort("name"));
 							const totalAttachments = lectureData.attachments.length;
 							let indexador = 0;
 							downloadAttachments(indexador, totalAttachments);
 						} else {
-							$progressCombined.progress("increment");
-							downloaded++;
-							downloadLecture(chapterIndex, ++lectureIndex, countLectures, sanitizedChapterName);
+							finishLecture();
 						}
 					}
 				);
