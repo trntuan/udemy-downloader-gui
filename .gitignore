@@ -7,3 +7,91 @@ dist
 
 .env.*
 *.log
+
+# Local environment, browser sessions and authentication exports
+.env*
+*.local
+*.local.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+*.har
+.netrc
+.npmrc
+.config/
+.secrets/
+secrets/
+credentials/
+oauth-import/
+client_secret*
+client-secret*
+credentials*.json*
+service-account*.json*
+service_account*.json*
+application_default_credentials.json*
+*oauth*.json*
+*token*.json*
+*token*.txt*
+*cookie*.json*
+*cookie*.txt*
+*session*.json*
+settings.json*
+Cookies
+Login Data
+Local State
+Profile [0-9]*/
+User Data/
+Local Storage/
+Session Storage/
+IndexedDB/
+
+# rclone state, backup files and local Finder mount
+rclone.conf*
+.rclone.conf*
+rclone*.conf*
+*.conf
+*.conf.*
+*.conf~
+gdrive/
+.drive-stage/
+.drive-stage-*/
+.verify-*/
+.mount-test.*/
+
+# Downloaded courses, incomplete transfers and generated files
+/Downloads/
+/downloads/
+/Udeler/
+/Udemy/
+/Courses/
+/Archive/
+/Resources/
+/Subtitles/
+*.mtd
+*.part
+*.partial
+*.crdownload
+*.tmp
+*.bak
+*.swp
+*.log.*
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.m4a
+*.mp3
+*.ts.part
+*.srt
+*.vtt
+*.zip
+*.7z
+*.rar
+*.dmg
+*.app/
+*.command
+!/Udeler Drive.command
+!/docs/media/demo.mp4
