@@ -1,6 +1,41 @@
-# udemy-downloader-gui
+<h1 align="center">
+  <img src="app/assets/images/build/icon.png" alt="Udeler" width="128"><br>
+  Udeler | Course Downloader
+</h1>
 
-An independent desktop edition of [Udeler](https://github.com/heliomarpm/udemy-downloader-gui) for personal and Udemy Business accounts. This release updates the embedded browser for organization sign-in. It runs as a desktop window on your machine.
+<p align="center">
+  <a href="https://github.com/trntuan/udemy-downloader-gui/blob/main/package.json"><img alt="Source version 1.15.0" src="https://img.shields.io/badge/source-v1.15.0-8b00e8?style=for-the-badge"></a>
+  <a href="https://www.electronjs.org/"><img alt="Electron 45" src="https://img.shields.io/badge/Electron-45-236278?style=for-the-badge"></a>
+  <a href="https://github.com/trntuan/udemy-downloader-gui/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-16805b?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  A desktop app for personal and Udemy Business accounts.<br>
+  This independent edition updates the embedded browser for organization sign-in.
+</p>
+
+<p align="center">
+  <a href="#run-locally">Installation</a> ·
+  <a href="#organization-sign-in">Business sign-in</a> ·
+  <a href="#screen-guide">Screen guide</a> ·
+  <a href="#privacy-and-permitted-use">Privacy</a>
+</p>
+
+<p align="center">
+  <img src="docs/media/demo.gif" width="500" alt="Udeler walkthrough showing download preferences, video quality selection and progress in the course list">
+</p>
+<p align="center">
+  <a href="https://raw.githubusercontent.com/trntuan/udemy-downloader-gui/main/docs/media/demo.mp4">Open the 27-second walkthrough as MP4</a>
+</p>
+
+The walkthrough and screenshots come from [the original Udeler guide](https://github.com/heliomarpm/udemy-downloader-gui/tree/8690ee9f6ba4c4922e639c9fd1e8e76b85dfef5a). They show an earlier interface. For the current sign-in flow, see [Organization sign-in](#organization-sign-in).
+
+## Screen guide
+
+| Course status | Transfers | Preferences |
+| :---: | :---: | :---: |
+| [![Course completion and protected content indicators](docs/media/course-status.png)](docs/media/course-status.png) | [![Transfer queue and progress bar](docs/media/transfers.png)](docs/media/transfers.png) | [![Language, folder and resume settings](docs/media/preferences.png)](docs/media/preferences.png) |
+| Check completion and content restrictions. | Track active downloads. | Choose a folder and whether to resume transfers. |
 
 ## Run locally
 
