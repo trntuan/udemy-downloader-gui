@@ -2,7 +2,7 @@
 
 const remote = require("@electron/remote");
 const { shell, ipcRenderer } = require("electron");
-const { dialog, BrowserWindow } = remote;
+const { dialog } = remote;
 const axios = require("axios");
 const fs = require("fs");
 
@@ -12,7 +12,7 @@ const sanitize = require("sanitize-filename");
 const vtt2srt = require("node-vtt-to-srt");
 const Downloader = require("mt-files-downloader");
 const https = require("https");
-const cookie = require("cookie");
+const { signedIn } = require("./core/sign-in");
 
 const { Settings, ui, utils } = require("./helpers");
 const { default: UdemyService } = require("./core/services");
@@ -78,6 +78,8 @@ $(".logout-sidebar").on("click", function () {
 		if (ok) {
 			ui.busyLogout(true);
 			saveDownloads(false);
+			ipcRenderer.invoke("udemy:logout");
+			udemyService = null;
 			Settings.accessToken = null;
 			ui.resetToLogin();
 		}
@@ -292,92 +294,62 @@ async function checkUpdate(account, silent = false) {
 	}
 }
 
+function showSignedIn(profile, service) {
+	udemyService = service;
+	ui.busyLogin(false);
+	ui.showDashboard();
+	const user = profile.header.user;
+	Settings.subscriber = utils.toBoolean(user.enableLabsInPersonalPlan) || utils.toBoolean(user.consumer_subscription_active);
+	fetchCourses(Settings.subscriber);
+	if (Settings.download.checkNewVersion) checkUpdate("trntuan", true);
+}
+
 async function checkLogin(alertExpired = true) {
-	if (Settings.accessToken) {
-		try {
-			ui.busyLogin(true);
-
-			udemyService = new UdemyService(Settings.subDomain, HTTP_TIMEOUT);
-			const userContext = await udemyService.fetchProfile(Settings.accessToken, 30000);
-
-			if (!userContext.header.isLoggedIn) {
-				if (alertExpired) {
-					showAlert(Settings.accessToken, translate("Token expired"));
-				}
-				ui.resetToLogin();
-				return;
-			}
-			ui.busyLogin(false);
-			ui.showDashboard();
-
-			Settings.subscriber = utils.toBoolean(userContext.header.user.enableLabsInPersonalPlan) || utils.toBoolean(userContext.header.user.consumer_subscription_active);
-			fetchCourses(Settings.subscriber).then(() => {
-				console.log("fetchCourses done");
-			});
-
-			if (Settings.download.checkNewVersion) {
-				checkUpdate("trntuan", true);
-			}
-		} catch (error) {
-			console.error("Failed to fetch user profile", error);
-			if (!process.env.DEBUG_MODE) Settings.accessToken = null;
-
-			ui.resetToLogin();
-			showAlert(error.message, error.name || "Error");
-		}
+	if (!Settings.accessToken) return;
+	ui.busyLogin(true);
+	const service = new UdemyService(Settings.subDomain, HTTP_TIMEOUT);
+	try {
+		const profile = await service.fetchProfile(Settings.accessToken, 30000);
+		if (signedIn(profile)) return showSignedIn(profile, service);
+		Settings.accessToken = null;
+		ui.resetToLogin();
+		if (alertExpired) showAlert("Udemy did not confirm this session. Sign in again.", "Sign-in incomplete");
+	} catch (error) {
+		const status = error.response?.status;
+		if (status === 401) Settings.accessToken = null;
+		ui.resetToLogin();
+		if (alertExpired) showAlert(status ? "Udemy returned HTTP " + status : "Check your connection and try again.", "Sign-in unavailable");
 	}
 }
 
-function loginWithUdemy() {
-	const $formLogin = $(".ui.login .form");
+async function readSignedIn(url, timeout) {
+	const reply = await ipcRenderer.invoke("udemy:read", url, timeout);
+	if ("data" in reply) return reply.data;
+	const error = new Error(reply.status ? "Udemy HTTP " + reply.status : "Unable to load Udemy data");
+	error.response = { status: reply.status };
+	throw error;
+}
 
-	if ($formLogin.find('input[name="business"]').is(":checked")) {
-		const organization = require("./helpers/organization")(ui.$subdomainField.val());
-		if (!organization) {
-			showAlert("Enter a business name or an HTTPS link to your Udemy organization.");
-			return;
-		}
-		ui.$subdomainField.val(organization);
-	} else {
-		ui.$subdomainField.val(null);
+async function loginWithUdemy() {
+	const business = $(".ui.login #business").is(":checked");
+	const label = business ? require("./helpers/organization")(ui.$subdomainField.val()) : "www";
+	if (!label) {
+		showAlert("Enter a business name or an HTTPS link to your Udemy organization.");
+		return;
 	}
-
-	const parent = remote.getCurrentWindow();
-	const dimensions = parent.getSize();
-	const session = remote.session;
-	let udemyLoginWindow = new BrowserWindow({
-		width: dimensions[0] - 100,
-		height: dimensions[1] - 100,
-		parent,
-		modal: true,
-		webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
-	});
-
-	session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ["*://*.udemy.com/*"] }, function (request, callback) {
-		const token = request.requestHeaders.Authorization
-			? request.requestHeaders.Authorization.split(" ")[1]
-			: cookie.parse(request.requestHeaders.Cookie || "").access_token;
-
-		if (token) {
-			Settings.accessToken = token;
-			Settings.subDomain = new URL(request.url).hostname.split(".")[0];
-
-			udemyLoginWindow.destroy();
-			session.defaultSession.clearStorageData();
-			session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ["*://*.udemy.com/*"] }, function (request, callback) {
-				callback({ requestHeaders: request.requestHeaders });
-			});
-			checkLogin();
-		}
-		callback({ requestHeaders: request.requestHeaders });
-	});
-
-	Settings.subDomain = ui.$subdomainField.val() || "www";
-
-	if (ui.$subdomainField.val()) {
-		udemyLoginWindow.loadURL(`https://${Settings.subDomain}.udemy.com`);
-	} else {
-		udemyLoginWindow.loadURL("https://www.udemy.com/join/login-popup");
+	if (business) ui.$subdomainField.val(label);
+	ui.busyLogin(true);
+	try {
+		const result = await ipcRenderer.invoke("udemy:login", label);
+		if (result.cancelled) return;
+		Settings.accessToken = null;
+		Settings.subDomain = label;
+		showSignedIn(result.profile, new UdemyService(label, HTTP_TIMEOUT, readSignedIn));
+	} catch {
+		ui.resetToLogin();
+		showAlert("Could not complete sign-in. Verify your organization and try again.", "Sign-in unavailable");
+	} finally {
+		ui.busyLogin(false);
 	}
 }
 
@@ -1178,8 +1150,9 @@ function startDownload($course, courseData, subTitle = "") {
 	let toDownload = courseData["totalLectures"];
 
 	const enableDownloadStartEnd = Settings.download.enableDownloadStartEnd;
+	let downloadStart;
 	if (enableDownloadStartEnd) {
-		let downloadStart = Math.max(1, Math.min(Settings.download.downloadStart, toDownload));
+		downloadStart = Math.max(1, Math.min(Settings.download.downloadStart, toDownload));
 		let downloadEnd = Math.max(0, Settings.download.downloadEnd);
 		downloadEnd = Math.max(downloadStart, downloadEnd == 0 ? toDownload : downloadEnd);
 

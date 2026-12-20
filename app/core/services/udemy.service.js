@@ -7,6 +7,7 @@ const M3U8Service = require("./m3u8.service");
 class UdemyService {
 	#timeout = 40000;
 	#headerAuth = null;
+	#readSignedIn;
 
 	#urlBase;
 	#urlLogin;
@@ -16,7 +17,8 @@ class UdemyService {
 
 	#cache = new NodeCache({ stdTTL: 3600 }); // TTL padrão de 1 hora
 
-	constructor(subDomain = "www", httpTimeout = 40000) {
+	constructor(subDomain = "www", httpTimeout = 40000, readSignedIn = null) {
+		this.#readSignedIn = readSignedIn;
 		subDomain = (subDomain.trim().length === 0 ? "www" : subDomain.trim()).toLowerCase();
 
 		this.#urlBase = `https://${subDomain}.udemy.com`;
@@ -184,22 +186,12 @@ class UdemyService {
 			return cachedData;
 		}
 
-		console.log(`Fetching URL: ${url}`);
-		try {
-			const response = await axios({
-				url,
-				method,
-				headers: this.#headerAuth,
-				timeout: this.#timeout,
-			});
-
-			// Armazene o resultado no cache
-			this.#cache.set(url, response.data);
-			return response.data;
-		} catch (e) {
-			console.error(`Error fetching URL: ${url}`, e);
-			throw e;
-		}
+		if (new URL(url).origin !== this.#urlBase) throw new Error("Unexpected Udemy API host");
+		const data = this.#readSignedIn
+			? await this.#readSignedIn(url, httpTimeout)
+			: (await axios({ url, method, headers: this.#headerAuth, timeout: httpTimeout })).data;
+		this.#cache.set(url, data);
+		return data;
 	}
 
 	async #fetchEndpoint(endpoint, method = "GET", httpTimeout = this.#timeout) {
@@ -208,35 +200,13 @@ class UdemyService {
 	}
 
 	async fetchLoadMore(url, httpTimeout = this.#timeout) {
-		// Verifique o cache antes de fazer a requisição
-		const cachedData = this.#cache.get(url);
-		if (cachedData) {
-			// console.log(`Cache hit: ${url}`);
-			return cachedData;
-		}
-
-		// console.log(`Fetching URL: ${url}`);
-		try {
-			const response = await axios({
-				url,
-				method: "GET",
-				headers: this.#headerAuth,
-				timeout: this.#timeout,
-			});
-
-			// Armazene o resultado no cache
-			this.#cache.set(url, response.data);
-			return response.data;
-		} catch (e) {
-			console.error(`Error fetching URL: ${url}`, e);
-			throw e;
-		}
+		return this.#fetchUrl(url, "GET", httpTimeout);
 	}
 
 	async fetchProfile(accessToken, httpTimeout = this.#timeout) {
 		this.#headerAuth = { Authorization: `Bearer ${accessToken}` };
 		// return await this._fetchUrl("https://www.udemy.com/api-2.0/users/me");
-		return await this.#fetchEndpoint("/contexts/me/?header=True");
+		return await this.#fetchEndpoint("/contexts/me/?header=True", "GET", httpTimeout);
 	}
 
 	async fetchSearchCourses(keyword, pageSize, isSubscriber, httpTimeout = this.#timeout) {

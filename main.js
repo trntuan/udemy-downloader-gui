@@ -43,6 +43,17 @@ function createWindow() {
     // Only the bundled UI needs Node and the legacy desktop APIs.
     win.webContents.on("will-navigate", event => event.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    win.webContents.on("context-menu", (_, { isEditable, editFlags }) => {
+        if (!isEditable && !editFlags.canCopy) return;
+        const items = isEditable ? [
+            { role: "cut", enabled: editFlags.canCut },
+            { role: "copy", enabled: editFlags.canCopy },
+            { role: "paste", enabled: editFlags.canPaste },
+            { type: "separator" },
+            { role: "selectAll", enabled: editFlags.canSelectAll }
+        ] : [{ role: "copy" }];
+        Menu.buildFromTemplate(items).popup({ window: win });
+    });
     remoteMain.enable(win.webContents);
     win.loadFile(join(__dirname, "app/index.html"));
     // win.webContents.on("did-finish-load", () => {
@@ -81,6 +92,7 @@ function createWindow() {
                 { role: "quit" }
             ]
         },
+        { role: "editMenu" },
         {
             label: "View",
             submenu: [
@@ -179,6 +191,8 @@ function createWindow() {
 // });
 
 app.whenReady().then(() => {
+    const mainPage = require("node:url").pathToFileURL(join(__dirname, "app/index.html")).href;
+    require("./app/core/sign-in").installSignIn(require("electron"), mainPage);
     createWindow()
 
     app.on('activate', () => {

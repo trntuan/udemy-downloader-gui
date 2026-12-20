@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/trntuan/udemy-downloader-gui/blob/main/package.json"><img alt="Source version 1.15.0" src="https://img.shields.io/badge/source-v1.15.0-8b00e8?style=for-the-badge"></a>
+  <a href="https://github.com/trntuan/udemy-downloader-gui/blob/main/package.json"><img alt="Source version 1.15.1" src="https://img.shields.io/badge/source-v1.15.1-8b00e8?style=for-the-badge"></a>
   <a href="https://www.electronjs.org/"><img alt="Electron 45" src="https://img.shields.io/badge/Electron-45-236278?style=for-the-badge"></a>
   <a href="https://github.com/trntuan/udemy-downloader-gui/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-16805b?style=for-the-badge"></a>
 </p>
@@ -51,7 +51,7 @@ The first launch may download Electron. No API key or environment file is needed
 
 ## Organization sign-in
 
-Enable **Udemy Business** and enter your organization name or paste its HTTPS home page, for example `https://team.udemy.com/organization/home/`. Choose **Get Credentials**, then **Continue with SSO** if offered. Your browser session stays separate.
+Enable **Udemy Business** and enter your organization name or paste its HTTPS home page, for example `https://team.udemy.com/organization/home/`. Choose **Get Credentials**, then **Continue with SSO** if offered. Keep the sign-in window open until Udemy returns to your organization and confirms your account. This window uses a separate session held in memory. After quitting the app you will need to sign in again.
 
 The desktop window and IBM SkillsBuild sign-in page were tested on Apple Silicon. Sign-in completion, course access, downloads, Windows and Linux have not been verified for this edition.
 
@@ -63,7 +63,7 @@ Use only with permission from the content owner and your organization. Udemy may
 
 ## Development
 
-Run `npm test` in the project directory to check organization URL handling. Use `npm run dev` to start Electron with developer tools. This repository publishes source code. There are no signed installers for this edition.
+Run `npm test` in the project directory to check organization URLs and sign-in behavior. Use `npm run dev` to start Electron with developer tools. This repository publishes source code. There are no signed installers for this edition.
 
 ## Credits
 
