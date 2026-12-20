@@ -1,0 +1,94 @@
+"use strict";
+module.exports = function installDirectDrive($, dialog, getService) {
+	let busy = false;
+	$(document).on("click", ".direct-drive", async function () {
+		if (busy) return;
+		busy = true;
+		const button = $(this);
+		const course = button.closest(".course");
+		const label = button.text();
+		try {
+			const drive = require("./direct-drive");
+			const courseId = drive.id(course.attr("course-id"));
+			const title = course.find(".coursename").text();
+			button.text("Đọc mục lục…");
+			const response = await getService().fetchCourseContent(courseId, "direct");
+			const entries = drive.inventory(courseId, response?.results || []);
+			const curriculum = (response?.results || []).map((i) => ({ id: i.id, title: i.title, kind: i.asset?.asset_type || i._class }));
+			drive.prepareNames(courseId, title, curriculum);
+			const catalog = require("node:path").join(drive.root, "C" + courseId + ".json");
+			if (!require("node:fs").existsSync(catalog)) drive.save("C" + courseId, { title, curriculum, videos: entries.map((e) => e.row) });
+			if (!entries.length) return dialog.showErrorBox("Drive", "Không tìm thấy video.");
+			const picker = document.createElement("dialog");
+			picker.style.cssText = "width:90%;border:1px solid #ddd;border-radius:12px;padding:22px";
+			const heading = document.createElement("h3");
+			heading.textContent = title + " · " + entries.length + " video";
+			const list = document.createElement("select");
+			list.style.cssText = "width:100%;margin-bottom:16px";
+			list.size = Math.min(12, entries.length);
+			for (const { row } of entries) {
+				const option = document.createElement("option");
+				option.textContent =
+					row.number +
+					". " +
+					row.title +
+					" · " +
+					(row.available ? (row.quality || "MP4") + " · " + (row.language || "không phụ đề") : "Chỉ xem Udemy");
+				option.disabled = !row.available;
+				list.append(option);
+			}
+			const cancel = document.createElement("button"),
+				submit = document.createElement("button");
+			cancel.textContent = "Đóng";
+			submit.textContent = "Kiểm tra bài đã chọn";
+			submit.disabled = true;
+			list.onchange = () => (submit.disabled = !entries[list.selectedIndex]?.video);
+			list.selectedIndex = -1;
+			cancel.onclick = () => picker.close();
+			submit.onclick = () => picker.close("select");
+			picker.append(heading, list, cancel, submit);
+			document.body.append(picker);
+			await new Promise((resolve) => {
+				picker.onclose = resolve;
+				picker.showModal();
+			});
+			const entry = entries[list.selectedIndex];
+			picker.remove();
+			if (picker.returnValue !== "select" || !entry?.video) return;
+			const { row, video, caption } = entry;
+			const answer = await dialog.showMessageBox({
+				type: "question",
+				buttons: ["Hủy", "Tôi có quyền lưu bài này"],
+				defaultId: 0,
+				cancelId: 0,
+				message: title + "\n" + row.number + ". " + row.title,
+				detail: "Chuyển một MP4 và phụ đề nếu có lên Drive riêng. Không gửi nội dung cho AI.",
+			});
+			if (answer.response !== 1) return;
+			const key = "C" + row.course + "-L" + row.lesson;
+			const record = { row };
+			button.text("Đang chuyển…");
+			record.video =
+				(await drive.verifiedVideo(row)) || (await drive.transfer(row, video, "video", (p) => button.text("Drive · " + p + "%")));
+			const prior = drive.previous(row);
+			if (prior?.caption && prior.video?.md5 === record.video.md5 && prior.row.language === row.language) record.caption = prior.caption;
+			drive.save(key, record);
+			let status = "Video đã xác minh. Không có phụ đề.";
+			if (caption) {
+				try {
+					record.caption = await drive.transfer(row, caption, "caption");
+					drive.save(key, record);
+					status = "Video và phụ đề đã xác minh. Có thể đọc phụ đề theo mốc thời gian.";
+				} catch {
+					status = "Video đã xác minh. Chưa chuyển được phụ đề.";
+				}
+			}
+			await dialog.showMessageBox({ message: status, detail: key + " · " + row.title });
+		} catch {
+			dialog.showErrorBox("Drive", "Chưa xác minh được bài. Kiểm tra phiên đăng nhập, nguồn MP4, kết nối Drive và xung đột bản cũ.");
+		} finally {
+			button.text(label);
+			busy = false;
+		}
+	});
+};

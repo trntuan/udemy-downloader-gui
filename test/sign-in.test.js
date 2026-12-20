@@ -75,7 +75,7 @@ test("SSO stays open during redirects, reuses a confirmed session and clears it 
 	}
 	installSignIn({
 		ipcMain: {handle: (key, cb) => { handlers[key] = cb; }},
-		session: {fromPartition: () => isolated}, BrowserWindow: Window,
+		session: {fromPartition: name => {assert.equal(name,"persist:udeler-team"); return isolated;}}, BrowserWindow: Window,
 	}, owner.mainFrame.url);
 	async function tick() {
 		t.mock.timers.tick(2000);
@@ -104,5 +104,11 @@ test("SSO stays open during redirects, reuses a confirmed session and clears it 
 	popup.destroy();
 	await tick();
 	assert.deepEqual(await cancel, {cancelled: true});
-	assert.equal(cleared, 2);
+	assert.equal(cleared, 1);
+	assert.ok(signedIn((await handlers["udemy:restore"](event, "team")).profile));
+	owner.emit("destroyed");
+	assert.equal(cleared, 1);
+	assert.equal((await read()).status, 401);
+	confirmed = false;
+	assert.deepEqual(await handlers["udemy:restore"](event, "team"), {});
 });

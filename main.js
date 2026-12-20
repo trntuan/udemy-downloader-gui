@@ -1,5 +1,12 @@
 const { app, BrowserWindow, Menu, ipcMain, screen, shell } = require("electron");
 const { join } = require("path");
+process.env.UDELER_DIRECT = "1";
+if (!app.requestSingleInstanceLock()) app.quit();
+else app.on("second-instance", () => {
+    const win = BrowserWindow.getAllWindows().find(w => w.isVisible());
+    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+});
+
 
 
 const remoteMain = require("@electron/remote/main");

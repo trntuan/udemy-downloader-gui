@@ -17,6 +17,7 @@ const { signedIn } = require("./core/sign-in");
 const { Settings, ui, utils } = require("./helpers");
 const { default: UdemyService } = require("./core/services");
 
+const courseBatch = process.env.UDELER_DIRECT === "1" && Boolean(process.env.UDELER_COURSE_TITLE?.trim());
 const PAGE_SIZE = 25;
 const MSG_DRM_PROTECTED = translate("Contains DRM protection and cannot be downloaded");
 const HTTP_TIMEOUT = 40000; // 40 segundos
@@ -25,7 +26,9 @@ const loggers = [];
 let repoAccount = "trntuan";
 let udemyService;
 
-ipcRenderer.on("saveDownloads", () => saveDownloads(true));
+if (process.env.UDELER_DIRECT === "1") require("./helpers/direct-ui")($, dialog, () => udemyService);
+
+ipcRenderer.on("saveDownloads", () => process.env.UDELER_DIRECT === "1" ? ipcRenderer.send("quitApp") : saveDownloads(true));
 
 // external browser
 // $(document).on('click', 'a[href^="http"]', (event) => {
@@ -77,7 +80,7 @@ $(".logout-sidebar").on("click", function () {
 	dialogs.confirm(translate("Confirm Log Out?"), function (ok) {
 		if (ok) {
 			ui.busyLogout(true);
-			saveDownloads(false);
+			if (process.env.UDELER_DIRECT !== "1") saveDownloads(false);
 			ipcRenderer.invoke("udemy:logout");
 			udemyService = null;
 			Settings.accessToken = null;
@@ -300,6 +303,10 @@ function showSignedIn(profile, service) {
 	ui.showDashboard();
 	const user = profile.header.user;
 	Settings.subscriber = utils.toBoolean(user.enableLabsInPersonalPlan) || utils.toBoolean(user.consumer_subscription_active);
+	if (courseBatch) {
+		require("./helpers/batch-ui")($, service, Settings.subscriber, shell);
+		return;
+	}
 	fetchCourses(Settings.subscriber);
 	if (Settings.download.checkNewVersion) checkUpdate("trntuan", true);
 }
@@ -598,7 +605,7 @@ async function renderDownloads() {
 				const $courseItem = createCourseElement(course, true);
 				$downloadsSection.append($courseItem);
 
-				if (!course.completed && Settings.download.autoStartDownload) {
+				if (process.env.UDELER_DIRECT !== "1" && !course.completed && Settings.download.autoStartDownload) {
 					prepareDownloading($courseItem, course.selectedSubtitle);
 				}
 
@@ -1023,6 +1030,7 @@ async function saveM3u($course) {
 }
 
 async function prepareDownloading($course, subtitle) {
+	if (process.env.UDELER_DIRECT === "1") return;
 	ui.prepareDownloading($course);
 	// ui.showProgress($course, true);
 
@@ -1993,4 +2001,18 @@ process.on("unhandledRejection", (error) => {
 });
 
 // console.table(getAllDownloadsHistory());
-checkLogin(false);
+async function startSession() {
+	const label = (courseBatch && process.env.UDELER_ORGANIZATION) || Settings.subDomain || "www";
+	if (courseBatch) {
+		require("./helpers/direct-drive").save("course-batch",{state:"login"});
+		$(".ui.login #business").prop("checked",label !== "www").trigger("change");
+		if (label !== "www") ui.$subdomainField.val(label);
+	}
+	const current = await readSignedIn("https://" + label + ".udemy.com/api-2.0/contexts/me/?header=True",12000).catch(()=>null);
+	if (signedIn(current)) return showSignedIn(current,new UdemyService(label,HTTP_TIMEOUT,readSignedIn));
+	const restored = await ipcRenderer.invoke("udemy:restore",label).catch(()=>({}));
+	if (signedIn(restored.profile)) return showSignedIn(restored.profile,new UdemyService(label,HTTP_TIMEOUT,readSignedIn));
+	if (courseBatch) return loginWithUdemy();
+	return checkLogin(false);
+}
+startSession();

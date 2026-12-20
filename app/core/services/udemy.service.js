@@ -178,10 +178,10 @@ class UdemyService {
 		}
 	}
 
-	async #fetchUrl(url, method = "GET", httpTimeout = this.#timeout) {
+	async #fetchUrl(url, method = "GET", httpTimeout = this.#timeout, refresh = false) {
 		// Verifique o cache antes de fazer a requisição
 		const cachedData = this.#cache.get(url);
-		if (cachedData) {
+		if (!refresh && cachedData) {
 			// console.log(`Cache hit: ${url}`);
 			return cachedData;
 		}
@@ -293,6 +293,11 @@ class UdemyService {
 		return lectureData;
 	}
 
+	async directLesson(courseId, lectureId) {
+		return this.#fetchEndpoint("/users/me/subscribed-courses/" + courseId + "/lectures/" + lectureId +
+			"?fields[lecture]=id,title,asset,supplementary_assets&fields[asset]=asset_type,captions,download_urls,media_license_token,is_encrypted,is_downloadable,filename");
+	}
+
 	async fetchLectureAttachments(lectureId, httpTimeout = this.#timeout) {
 		const url = `/lectures/${lectureId}/supplementary-assets`;
 		return await this.#fetchEndpoint(url);
@@ -310,10 +315,11 @@ class UdemyService {
 
 		contentType = (contentType || "less").toLowerCase();
 		if (contentType !== "less") url += "&fields[lecture]=id,title";
-		if (contentType === "all") url += ",asset,supplementary_assets";
+		if (contentType === "all" || contentType === "direct") url += ",asset,supplementary_assets";
 		if (contentType === "lectures") url += ",asset";
 		if (contentType === "attachments") url += ",supplementary_assets";
-		if (contentType !== "less") url += this.#ASSETS_FIELDS;
+		if (contentType === "direct") url += "&fields[asset]=asset_type,captions,download_urls,media_license_token,is_encrypted,is_downloadable,filename,stream_urls,media_sources";
+		else if (contentType !== "less") url += this.#ASSETS_FIELDS;
 
 		let contentData = null;
 		let loadContent = false;
@@ -321,7 +327,7 @@ class UdemyService {
 		try {
 			// contentData = await this.#fetchEndpoint(url);
 			do {
-				const resp = await this.#fetchUrl(url);
+				const resp = await this.#fetchUrl(url, "GET", httpTimeout, contentType === "direct");
 				if (!contentData) {
 					contentData = resp;
 				} else {
@@ -338,7 +344,7 @@ class UdemyService {
 
 			loadContent = false;
 		} catch (error) {
-			if (error?.response?.status === 503) {
+			if (contentType !== "direct" && error?.response?.status === 503) {
 				contentData = await this.fetchCourse(courseId, httpTimeout);
 				loadContent = contentType !== "less";
 			} else {
@@ -373,7 +379,7 @@ class UdemyService {
 
 		contentData.count = contentData.results.length;
 
-		await this._prepareStreamsSource(courseId, contentData.results);
+		if (contentType !== "direct") await this._prepareStreamsSource(courseId, contentData.results);
 		// console.log("fetchCourseContent", contentData);
 		return contentData;
 	}

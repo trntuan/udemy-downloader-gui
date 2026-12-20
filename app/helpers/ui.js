@@ -70,6 +70,9 @@ const ui = {
 		return $(".ui.login #subdomain");
 	},
 	get actionCardTemplate() {
+		if (process.env.UDELER_DIRECT === "1") return `
+			<button class="ui basic blue direct-drive button">Drive · Chọn một video</button>
+			<button class="ui basic yellow open-in-browser button"><i class="desktop icon"></i></button>`;
 		return `
             <div class="ui tiny icon action buttons">
                 <button class="ui basic blue save_m3u button"><i class="save outline icon"></i></button>

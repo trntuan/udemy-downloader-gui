@@ -37,17 +37,39 @@ function installSignIn({ ipcMain, BrowserWindow, session }, mainPage) {
 	function trusted(event) {
 		return event.senderFrame === event.sender.mainFrame && event.senderFrame?.url === mainPage;
 	}
-	async function clear() {
+	function detach() {
 		const previous = active;
 		active = null;
 		if (previous) {
 			previous.owner.removeListener("destroyed", previous.cleanup);
-			await previous.session.clearStorageData();
+			return previous.session;
 		}
 	}
 
+	function partition(label) {
+		return session.fromPartition("persist:udeler-" + label, {cache:false});
+	}
+	function attach(owner, origin, isolated) {
+		detach();
+		const current = {session:isolated, origin, owner};
+		active = current;
+		current.cleanup = () => { if (active === current) detach(); };
+		owner.once("destroyed", current.cleanup);
+		isolated.cookies?.flushStore().catch(() => {});
+	}
+	ipcMain.handle("udemy:restore", async (event,label) => {
+		if (!trusted(event) || pending || active) return {};
+		const origin = loginOrigin(label);
+		const isolated = partition(label);
+		try {
+			const profile = await requestJson(isolated,origin,origin + "/api-2.0/contexts/me/?header=True",12000);
+			if (!signedIn(profile) || pending || active || event.sender.isDestroyed?.() || !trusted(event)) return {};
+			attach(event.sender,origin,isolated);
+			return {profile};
+		} catch { return {}; }
+	});
 	ipcMain.handle("udemy:logout", async event => {
-		if (trusted(event) && active?.owner === event.sender) await clear();
+		if (trusted(event) && active?.owner === event.sender) await detach().clearStorageData();
 	});
 	ipcMain.handle("udemy:read", async (event, url, timeout) => {
 		if (!trusted(event) || active?.owner !== event.sender) return { status: 401 };
@@ -64,7 +86,7 @@ function installSignIn({ ipcMain, BrowserWindow, session }, mainPage) {
 		const origin = loginOrigin(label);
 		const parent = BrowserWindow.fromWebContents(owner);
 		const [width, height] = parent.getSize();
-		const isolated = session.fromPartition("udeler-login-" + require("node:crypto").randomUUID());
+		const isolated = partition(label);
 		const popup = new BrowserWindow({
 			parent, modal: true, width: Math.max(550, width - 100), height: Math.max(535, height - 100),
 			webPreferences: { session: isolated, sandbox: true, contextIsolation: true, nodeIntegration: false },
@@ -82,17 +104,11 @@ function installSignIn({ ipcMain, BrowserWindow, session }, mainPage) {
 			popup.once("closed", () => {
 				stop();
 				pending = null;
-				if (!result) isolated.clearStorageData().catch(() => {});
+
 				resolve(result || { cancelled: true });
 			});
 			const finish = profile => {
-				clear().catch(() => {});
-				const current = { session: isolated, origin, owner };
-				active = current;
-				current.cleanup = () => {
-					if (active === current) clear().catch(() => {});
-				};
-				owner.once("destroyed", current.cleanup);
+				attach(owner, origin, isolated);
 				result = { profile };
 				popup.destroy();
 			};
