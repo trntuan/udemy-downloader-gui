@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+	<meta charset="utf-8" />
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'" />
+	<title>Udeler · Hàng đợi</title>
+	<link rel="stylesheet" href="style.css" />
+	<body>
+		<header>
+			<strong>UDELER &nbsp; / &nbsp; GOOGLE DRIVE</strong>
+			<div><button id="login">Mở Udeler</button> <button id="sync">Làm mới danh sách</button></div>
+		</header>
+		<h1>Tải khóa học</h1>
+		<section>
+			<label for="courses">Khóa học trên Udemy</label>
+			<select id="courses">
+				<option value="">Chọn khóa học…</option>
+			</select>
+			<div class="bar">
+				<select id="delay" aria-label="Thời điểm bắt đầu">
+					<option value="0">Ngay khi đến lượt</option>
+					<option value="5">Sau 5 phút</option>
+					<option value="15">Sau 15 phút</option>
+					<option value="30">Sau 30 phút</option>
+					<option value="60">Sau 1 giờ</option>
+				</select>
+				<button id="add" class="primary">Thêm vào hàng đợi</button><button id="verify">Kiểm tra Drive</button
+				><button id="open">Mở mục lục</button>
+			</div>
+			<p>Chỉ chọn nội dung bạn có quyền lưu. Có thể đóng cửa sổ này. Máy cần thức và có mạng để chuyển tệp.</p>
+			<div role="status" id="notice"></div>
+		</section>
+		<header>
+			<h2>Hàng đợi</h2>
+			<button id="pause" disabled>Tạm dừng</button>
+		</header>
+		<div id="jobs"></div>
+		<div id="external"></div>
+		<footer id="clock"></footer>
+		<script src="view.js"></script>
+	</body>
+</html>

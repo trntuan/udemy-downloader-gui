@@ -1,8 +1,10 @@
 # Tải một khóa lên Google Drive và mở lại để học
 
+> **Nhắc khi tải và kiểm tra** – Đếm đủ từng bài theo mục lục, kể cả bài đọc và thực hành. Bước kiểm tra tự động hiện chưa xác nhận đủ nội dung ngoài video. Hãy đối chiếu thêm trước khi báo hoàn tất.
+
 Hướng dẫn cho macOS. Các đường dẫn dưới đây dùng vị trí cài đặt trên máy đã thử. Nếu chuyển máy, thay thư mục dự án và thư mục dữ liệu người dùng tương ứng.
 
-**Dùng hằng ngày** · Mở [Tải khóa học](/Users/dev/workspace-mac/udemy/local/udemy-downloader-gui/Tải%20khóa%20học.command) trong Finder. Lối mở này luôn vào danh sách để bạn chọn khóa. Có thể tạo alias trong Finder nếu muốn mở từ màn hình chính. Nếu ứng dụng đang chuyển dữ liệu, chờ lượt đó hoàn tất trước khi đổi khóa.
+**Dùng hằng ngày** · Mở [Tải khóa học](/Users/dev/workspace-mac/udemy/local/udemy-downloader-gui/Tải%20khóa%20học.command) trong Finder. Khi đã cài [engine chạy nền](/Users/dev/workspace-mac/udemy/local/udemy-downloader-gui/docs/ENGINE-VI.md), lối mở này vào hàng đợi. Bấm **Mở Udeler** để dùng giao diện tải trực tiếp từng bài. Có thể tạo alias trong Finder nếu muốn mở từ màn hình chính. Nếu ứng dụng đang chuyển dữ liệu, chờ lượt đó hoàn tất trước khi đổi khóa.
 
 ## 1. Chuẩn bị
 

@@ -1,6 +1,21 @@
 "use strict";
 module.exports = function installDirectDrive($, dialog, getService) {
 	let busy = false;
+	const queueTool = require("node:path").join(require("node:os").homedir(), ".local", "bin", "udemy");
+	const installed =
+		require("node:fs").existsSync(queueTool) &&
+		require("node:fs").existsSync(
+			require("node:path").join(require("node:os").homedir(), "Library", "LaunchAgents", "local.udeler.queue.plist")
+		);
+	if (installed) {
+		$(".downloads-sidebar").after($("<a>").addClass("item queue-sidebar").append($("<i>").addClass("tasks icon"), "Hàng đợi"));
+		$(document).on("click", ".queue-sidebar", () =>
+			require("node:child_process").execFile(queueTool, ["ui"], (err) => {
+				if (err) dialog.showErrorBox("Udeler", "Không mở được hàng đợi.");
+			})
+		);
+	}
+
 	$(document).on("click", ".direct-course", async function () {
 		if (busy) return;
 		busy = true;
@@ -12,10 +27,21 @@ module.exports = function installDirectDrive($, dialog, getService) {
 				type: "question",
 				message: title,
 				detail: "Lưu video và tài liệu được phép lên Drive. Tệp đã xác minh sẽ được bỏ qua. Giữ máy mở và kết nối mạng.",
-				buttons: ["Tải ngay", "Sau 5 phút", "Sau 15 phút", "Hủy"],
+				buttons: ["Tải ngay", "Sau 5 phút", "Sau 15 phút", "Hủy", ...(installed ? ["Tải nền"] : [])],
 				defaultId: 0,
 				cancelId: 3,
 			});
+			if (installed && choice.response === 4) {
+				const exec = require("node:util").promisify(require("node:child_process").execFile);
+				try {
+					const org = new URL(getService().urlBase).hostname.split(".")[0];
+					await exec(queueTool, ["download", "--course", id, "--org", org, "--json"]);
+					await exec(queueTool, ["ui"]);
+				} catch {
+					dialog.showErrorBox("Udeler", "Kiểm tra kết nối và hàng đợi. Khóa có thể đang tải ở cửa sổ khác.");
+				}
+				return;
+			}
 			const minutes = [0, 5, 15][choice.response];
 			if (minutes === undefined) return;
 			await require("./batch-ui")($, getService(), false, require("electron").shell, {

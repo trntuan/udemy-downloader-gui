@@ -69,6 +69,10 @@ Run `npm test` in the project directory to check organization URLs and sign-in b
 
 Based on [heliomarpm’s revision 8690ee9](https://github.com/heliomarpm/udemy-downloader-gui/tree/8690ee9f6ba4c4922e639c9fd1e8e76b85dfef5a) of [Faisal Umair’s original Udeler](https://github.com/FaisalUmair/udemy-downloader-gui). Distributed under the [MIT license](https://github.com/trntuan/udemy-downloader-gui/blob/main/LICENSE).
 
+## Background queue on macOS
+
+After installing dependencies with Node.js 24 and configuring rclone, run `npm run engine:install`, then `udemy doctor` and `udemy ui`. The per-user launch agent processes one queued job at a time and rechecks pending work after login. Use `udemy help` for commands. See the [Vietnamese queue guide](/Users/dev/workspace-mac/udemy/local/udemy-downloader-gui/docs/ENGINE-VI.md) for controls and recovery.
+
 ## Direct Google Drive uploads on macOS
 
 See the [Vietnamese runbook](https://github.com/trntuan/udemy-downloader-gui/blob/main/docs/DRIVE-QUICKSTART-VI.md) for setup, recovery and verification.

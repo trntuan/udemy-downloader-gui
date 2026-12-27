@@ -1,0 +1,118 @@
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: auto;
+	max-width: 1020px;
+	padding: 26px 30px;
+	background: #f5f6fa;
+	color: #20243c;
+	font: 15px/1.45 system-ui;
+}
+header,
+.bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	justify-content: space-between;
+}
+strong {
+	letter-spacing: 1.5px;
+	font-size: 12px;
+	color: #5e39b3;
+}
+h1 {
+	font-size: 30px;
+	margin: 8px 0 18px;
+}
+h2 {
+	font-size: 20px;
+	margin: 22px 0 12px;
+}
+section,
+article {
+	padding: 18px 22px;
+	border-radius: 16px;
+	background: white;
+	border: 1px solid #e1e3ed;
+}
+article {
+	margin-bottom: 10px;
+	padding: 14px 20px;
+}
+label {
+	font-weight: 600;
+}
+button,
+select {
+	font: inherit;
+	font-size: 14px;
+	color: #38334f;
+	cursor: pointer;
+	border: 1px solid #dddbea;
+	background: white;
+	border-radius: 9px;
+	padding: 9px 13px;
+}
+button:hover {
+	background: #efebfa;
+}
+button:disabled {
+	opacity: 0.6;
+}
+button.primary {
+	background: #6638be;
+	border-color: #6638be;
+	color: white;
+}
+.primary:hover {
+	background: #512a9d;
+}
+#courses {
+	width: 100%;
+	display: block;
+	margin: 8px 0 14px;
+	font-size: 16px;
+}
+.bar {
+	flex-wrap: wrap;
+	justify-content: start;
+}
+#delay {
+	flex: auto;
+}
+p,
+footer {
+	font-size: 13px;
+	color: #62687b;
+	margin: 12px 0 0;
+}
+#notice {
+	color: #6031ac;
+	font-weight: 600;
+	font-size: 14px;
+}
+#notice:not(:empty) {
+	padding-top: 10px;
+}
+progress {
+	width: 100%;
+	height: 9px;
+	accent-color: #6440c0;
+	display: block;
+	margin-top: 10px;
+}
+article span {
+	color: #21695d;
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+article button {
+	font-size: 12px;
+	padding: 5px 10px;
+	margin: 10px 6px 0 0;
+}
+#external article {
+	background: #eef2fa;
+}

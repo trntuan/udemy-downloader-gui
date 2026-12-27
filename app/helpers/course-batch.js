@@ -37,6 +37,7 @@ async function batch(service, subscriber, notify, api = drive, title = process.e
 		report.details = 0;
 		const byId = new Map(initial.map((e) => [e.row.lesson, e.row]));
 		for (const item of data.results) {
+			if (api.shouldPause?.()) return update("paused");
 			const row = byId.get(String(item.id));
 			if (item._class !== "lecture" || !row || row.reason !== "no-download" || !service.directLesson) continue;
 			try {
@@ -96,6 +97,7 @@ async function batch(service, subscriber, notify, api = drive, title = process.e
 		update("resources");
 		const receipts = new Map();
 		for (let i = 0; i < resources.length; i += 4) {
+			if (api.shouldPause?.()) return update("paused");
 			await Promise.all(
 				resources.slice(i, i + 4).map(async (asset) => {
 					try {
@@ -107,6 +109,7 @@ async function batch(service, subscriber, notify, api = drive, title = process.e
 			);
 		}
 		for (const asset of resources) {
+			if (api.shouldPause?.()) return update("paused");
 			update("resources");
 			const key = "C" + course + "-A" + api.id(asset.asset);
 			try {
@@ -135,6 +138,7 @@ async function batch(service, subscriber, notify, api = drive, title = process.e
 		}
 		if (!entries.length) return update("empty");
 		for (const { row, video, caption } of entries) {
+			if (api.shouldPause?.()) return update("paused");
 			report.current = row.number;
 			report.currentTitle = row.title;
 			report.quality = row.quality;
@@ -200,6 +204,7 @@ async function batch(service, subscriber, notify, api = drive, title = process.e
 				continue;
 			}
 			if (caption) {
+				if (api.shouldPause?.()) return update("paused");
 				try {
 					const old = record.caption && (await api.stat(api.directory(row) + "/captions.vtt"));
 					if (!old || old.Hashes?.md5 !== record.caption.md5) record.caption = await api.transfer(row, caption, "caption");
