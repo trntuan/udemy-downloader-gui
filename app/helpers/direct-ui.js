@@ -1,6 +1,33 @@
 "use strict";
 module.exports = function installDirectDrive($, dialog, getService) {
 	let busy = false;
+	$(document).on("click", ".direct-course", async function () {
+		if (busy) return;
+		busy = true;
+		try {
+			const course = $(this).closest(".course");
+			const id = require("./direct-drive").id(course.attr("course-id"));
+			const title = course.find(".coursename").text().trim();
+			const choice = await dialog.showMessageBox({
+				type: "question",
+				message: title,
+				detail: "Lưu video và tài liệu được phép lên Drive. Tệp đã xác minh sẽ được bỏ qua. Giữ máy mở và kết nối mạng.",
+				buttons: ["Tải ngay", "Sau 5 phút", "Sau 15 phút", "Hủy"],
+				defaultId: 0,
+				cancelId: 3,
+			});
+			const minutes = [0, 5, 15][choice.response];
+			if (minutes === undefined) return;
+			await require("./batch-ui")($, getService(), false, require("electron").shell, {
+				id,
+				title,
+				url: course.attr("course-url"),
+				minutes,
+			});
+		} finally {
+			busy = false;
+		}
+	});
 	$(document).on("click", ".direct-drive", async function () {
 		if (busy) return;
 		busy = true;

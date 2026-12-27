@@ -1,7 +1,7 @@
 "use strict";
 const drive = require("./direct-drive");
 const normalize = (s) => String(s).normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
-async function batch(service, subscriber, notify, api = drive, title = process.env.UDELER_COURSE_TITLE) {
+async function batch(service, subscriber, notify, api = drive, title = process.env.UDELER_COURSE_TITLE, selected = null) {
 	if (!title?.trim()) throw Error("Missing course title");
 	const report = { title, state: "searching", done: 0, skipped: 0, failed: 0, captions: 0, missingCaptions: 0, bytes: 0, issues: [] };
 	function update(state) {
@@ -11,16 +11,21 @@ async function batch(service, subscriber, notify, api = drive, title = process.e
 	}
 	try {
 		update("searching");
-		let response;
-		try {
-			response = await service.fetchSearchCourses(encodeURIComponent(title), 100, subscriber);
-		} catch (error) {
-			if (!(error.response?.status >= 500)) throw error;
-			response = { results: [] };
+		let matches;
+		if (selected) {
+			matches = [selected];
+		} else {
+			let response;
+			try {
+				response = await service.fetchSearchCourses(encodeURIComponent(title), 100, subscriber);
+			} catch (error) {
+				if (!(error.response?.status >= 500)) throw error;
+				response = { results: [] };
+			}
+			matches = response.results.filter((c) => normalize(c.title || c.name) === normalize(title));
+			if (!matches.length)
+				matches = (await service.fetchCourses(25, subscriber)).results.filter((c) => normalize(c.title || c.name) === normalize(title));
 		}
-		let matches = response.results.filter((c) => normalize(c.title || c.name) === normalize(title));
-		if (!matches.length)
-			matches = (await service.fetchCourses(25, subscriber)).results.filter((c) => normalize(c.title || c.name) === normalize(title));
 		if (new Set(matches.map((c) => String(c.id))).size !== 1) return update("course-not-unique");
 		const course = api.id(matches[0].id);
 		report.course = course;
@@ -88,6 +93,7 @@ async function batch(service, subscriber, notify, api = drive, title = process.e
 		report.savedFiles = 0;
 		report.resourceErrors = 0;
 		// Validate independent receipts concurrently, while serializing all new uploads.
+		update("resources");
 		const receipts = new Map();
 		for (let i = 0; i < resources.length; i += 4) {
 			await Promise.all(

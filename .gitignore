@@ -94,4 +94,5 @@ gdrive/
 *.app/
 *.command
 !/Udeler Drive.command
+!/Tải khóa học.command
 !/docs/media/demo.mp4

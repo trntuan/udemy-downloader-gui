@@ -2,11 +2,13 @@
 
 Hướng dẫn cho macOS. Các đường dẫn dưới đây dùng vị trí cài đặt trên máy đã thử. Nếu chuyển máy, thay thư mục dự án và thư mục dữ liệu người dùng tương ứng.
 
+**Dùng hằng ngày** · Mở [Tải khóa học](/Users/dev/workspace-mac/udemy/local/udemy-downloader-gui/Tải%20khóa%20học.command) trong Finder. Lối mở này luôn vào danh sách để bạn chọn khóa. Có thể tạo alias trong Finder nếu muốn mở từ màn hình chính. Nếu ứng dụng đang chuyển dữ liệu, chờ lượt đó hoàn tất trước khi đổi khóa.
+
 ## 1. Chuẩn bị
 
 - Git, Node.js 24, npm, rclone và mạng ổn định. Đã thử với Node.js 24.13.1 và rclone 1.76.1. Electron được cài theo phiên bản khóa trong dự án.
 - Tài khoản Udemy có quyền học và lưu học liệu, tên khóa chính xác, tên tổ chức nếu dùng Udemy Business. Kiểm tra quyền lưu riêng trước khi tải. Nguồn phát MP4 không tự xác nhận quyền sao lưu.
-- Một kết nối Google Drive riêng trong rclone. Nếu chưa có, chạy `rclone config`, chọn Google Drive và đăng nhập bằng trình duyệt. Chọn đúng tài khoản, tạo thư mục Udemy rồi tạo Courses bên trong. Đặt tên kết nối bằng biến GDRIVE_REMOTE. Kiểm tra dung lượng trước khi chạy.
+- Một kết nối Google Drive riêng trong rclone. Khi mở từ Finder, tên kết nối mặc định là `udemypro`. Nếu dùng tên khác, đặt GDRIVE_REMOTE trong Terminal và mở bằng lệnh ở dưới. Nếu chưa có, chạy `rclone config`, chọn Google Drive và đăng nhập bằng trình duyệt. Chọn đúng tài khoản, tạo thư mục Udemy rồi tạo Courses bên trong. Đặt tên kết nối bằng biến GDRIVE_REMOTE. Kiểm tra dung lượng trước khi chạy.
 - Chỉ cần cài phụ thuộc lần đầu hoặc khi thay đổi phiên bản. Lệnh npm ci thay thế các phụ thuộc đã cài nên chạy khi ứng dụng đã đóng.
 
 ```zsh
@@ -23,9 +25,11 @@ rclone lsd "${GDRIVE_REMOTE}:Udemy/Courses"
 
 ## 2. Chọn cách chạy
 
-**Một video.** Mở [Udeler Drive](/Users/dev/workspace-mac/udemy/local/udemy-downloader-gui/Udeler%20Drive.command). Đăng nhập, chọn **Drive · Chọn một video**. Đóng hộp chọn để chỉ kiểm kê hoặc chọn một bài và kiểm tra thông tin trước khi tải. Khi thử nguồn mới, nên mở lại bài đầu trên Drive và tua tới giữa video.
+**Một video.** Mở [Udeler Drive](/Users/dev/workspace-mac/udemy/local/udemy-downloader-gui/Udeler%20Drive.command). Đăng nhập, chọn **Chọn một video**. Đóng hộp chọn để chỉ kiểm kê hoặc chọn một bài và kiểm tra thông tin trước khi tải. Khi thử nguồn mới, nên mở lại bài đầu trên Drive và tua tới giữa video.
 
-**Cả khóa.** Thoát phiên Electron đang rảnh trước khi đổi khóa. Nếu còn một phiên đang chạy, lệnh mở lần hai chỉ đưa cửa sổ cũ lên trước. Trong cửa sổ dòng lệnh đã chọn kết nối Drive, chạy đoạn dưới. Thay tên khóa và tên tổ chức bằng thông tin thực tế. Với tài khoản cá nhân dùng www. Lệnh bắt đầu chuyển ngay sau khi xác thực.
+**Cả khóa từ danh sách.** Mở [Udeler Drive](/Users/dev/workspace-mac/udemy/local/udemy-downloader-gui/Udeler%20Drive.command) rồi bấm **Tải cả khóa lên Drive** trên thẻ khóa học. Chọn tải ngay hoặc sau 5 hay 15 phút. Có thể chọn **Hủy hẹn** hoặc **Tải ngay** khi đồng hồ đang đếm ngược. Lịch hẹn chỉ tồn tại trong lúc ứng dụng đang mở. Giữ cửa sổ mở, máy có mạng và không gập nắp. Sau hai tệp đã xác minh trong mỗi phần, ứng dụng ước tính thời gian còn lại theo tốc độ trung bình của phần đó. Khi xong, bấm **Mở mục lục học** hoặc **Về danh sách khóa**.
+
+**Cả khóa bằng lệnh riêng.** Thoát phiên Electron đang rảnh trước khi đổi khóa. Nếu còn một phiên đang chạy, lệnh mở lần hai chỉ đưa cửa sổ cũ lên trước. Trong cửa sổ dòng lệnh đã chọn kết nối Drive, chạy đoạn dưới. Thay tên khóa và tên tổ chức bằng thông tin thực tế. Với tài khoản cá nhân dùng www. Lệnh bắt đầu chuyển ngay sau khi xác thực.
 
 ```zsh
 UDELER_ORGANIZATION="ten-to-chuc" \

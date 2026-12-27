@@ -71,8 +71,8 @@ Based on [heliomarpm’s revision 8690ee9](https://github.com/heliomarpm/udemy-d
 
 ## Direct Google Drive uploads on macOS
 
-See the [Vietnamese runbook](/Users/dev/workspace-mac/udemy/local/udemy-downloader-gui/docs/DRIVE-QUICKSTART-VI.md) for setup, recovery and verification.
+See the [Vietnamese runbook](https://github.com/trntuan/udemy-downloader-gui/blob/main/docs/DRIVE-QUICKSTART-VI.md) for setup, recovery and verification.
 
-Select the rclone connection with `GDRIVE_REMOTE` (default `udemypro`) and create the Udemy → Courses folders in private Drive storage. All desktop launchers now use direct transfers. One Electron instance runs at a time.
+Select the rclone connection with `GDRIVE_REMOTE` (default `udemypro`) and create the Udemy → Courses folders in private Drive storage. Open **Tải khóa học** in Finder and select **Tải cả khóa lên Drive** on a course card. Start immediately or choose a 5- or 15-minute countdown. Keep the app open while waiting. The progress view estimates the time left for each stage after two verified items. One Electron instance runs at a time.
 
 The course selector accepts MP4 files from download and playback metadata and an optional VTT track. Batch mode reads the course name from `UDELER_COURSE_TITLE` and processes eligible videos sequentially. It reports unsupported lessons separately. Each transfer uses a temporary Drive object, verifies its size and MD5, then moves it to the final name. A retry checks the saved receipt before sending video bytes again. A partially uploaded lesson restarts from the beginning. No local video staging is used.
